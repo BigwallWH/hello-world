@@ -1,0 +1,16 @@
+{
+  "name": "hello-world-service",
+  "version": "1.0.0",
+  "description": "Full-stack multilingual Hello World Web API with real-time telemetry dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test server.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "BigwallWH",
+  "license": "MIT"
+}

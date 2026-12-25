@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello World Gateway — 多语言动态路由 Web API 与实时遥测面板</title>
+  <meta name="description" content="现代全栈服务架构的 Hello World Web API：支持 10 种语言动态路径路由、语气切换、全球节点扇出广播及 SSE 实时请求指标监控。" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Hello World Service Gateway</h1>
+        <p>多语言动态路由 Web API (`/api/v1/hello/:locale`) 与实时系统状态监控面板</p>
+      </div>
+      <div class="topbar-status">
+        <span id="stream-status-badge" class="status-indicator">
+          <span class="status-dot"></span>
+          <span id="stream-status-text">SSE 实时流已连接</span>
+        </span>
+        <span id="runtime-meta-badge" class="runtime-meta">Node Gateway · Uptime 0s</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="kpi-strip" aria-label="核心服务指标">
+        <div class="panel kpi-card">
+          <div class="kpi-label">
+            <span>累计处理请求</span>
+            <span>HTTP</span>
+          </div>
+          <div id="kpi-total-requests" class="kpi-value">0</div>
+          <div id="kpi-success-rate" class="kpi-sub">成功率 100.00%</div>
+        </div>
+
+        <div class="panel kpi-card">
+          <div class="kpi-label">
+            <span>实时吞吐率</span>
+            <span>RPS</span>
+          </div>
+          <div id="kpi-current-rps" class="kpi-value">0.00</div>
+          <div class="kpi-sub">5 秒滑动窗口均值</div>
+        </div>
+
+        <div class="panel kpi-card">
+          <div class="kpi-label">
+            <span>响应延迟 (P95)</span>
+            <span>LATENCY</span>
+          </div>
+          <div id="kpi-p95-latency" class="kpi-value">0.00 ms</div>
+          <div id="kpi-p50-p99" class="kpi-sub">P50 0.00ms · P99 0.00ms</div>
+        </div>
+
+        <div class="panel kpi-card">
+          <div class="kpi-label">
+            <span>进程内存 / 活跃路由</span>
+            <span>RUNTIME</span>
+          </div>
+          <div id="kpi-memory" class="kpi-value">— MB</div>
+          <div id="kpi-locales-count" class="kpi-sub">10 个活跃区域节点</div>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <!-- Left: Dynamic Routing API Console -->
+        <section class="panel" aria-labelledby="router-console-heading">
+          <div class="panel-header">
+            <h2 id="router-console-heading">多语言动态路由调试台</h2>
+            <div style="display: flex; gap: 8px;">
+              <button id="btn-copy-curl" type="button" class="btn btn-secondary btn-sm">复制 cURL</button>
+              <button id="btn-fanout-batch" type="button" class="btn btn-secondary btn-sm">全球扇出广播 (POST)</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="url-preview-bar">
+              <span id="preview-http-method" class="method-tag">GET</span>
+              <code id="preview-route-url" class="url-path-code">/api/v1/hello/zh-CN?tone=standard</code>
+            </div>
+
+            <div id="locale-chip-container" class="locale-chip-grid" role="radiogroup" aria-label="选择语言区域路由"></div>
+
+            <form id="greeting-request-form" class="controls-row">
+              <div class="field-group">
+                <label for="input-target-name">问候对象 (`?name=`)</label>
+                <input
+                  id="input-target-name"
+                  class="input-control"
+                  type="text"
+                  maxlength="48"
+                  placeholder="留空使用该语言默认“世界”"
+                  value="Bigwall"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="select-greeting-tone">语境风格 (`?tone=`)</label>
+                <select id="select-greeting-tone" class="select-control">
+                  <option value="standard">standard · 标准问候</option>
+                  <option value="formal">formal · 正式礼宾</option>
+                  <option value="poetic">poetic · 诗意文学</option>
+                  <option value="geek">geek · 极客协议</option>
+                </select>
+              </div>
+
+              <button id="btn-send-request" type="submit" class="btn btn-primary">发送路由请求</button>
+            </form>
+
+            <div id="greeting-display-stage" class="greeting-stage" aria-live="polite">
+              <div class="greeting-meta-top">
+                <span id="stage-edge-node">EDGE: ap-east-sha1</span>
+                <span id="stage-local-clock">LOCAL: --:--:--</span>
+                <span id="stage-latency">LATENCY: -- ms</span>
+              </div>
+              <p id="stage-greeting-text" class="greeting-primary-text">你好，Bigwall！</p>
+              <p id="stage-greeting-phonetic" class="greeting-phonetic">Nǐ hǎo, Bigwall!</p>
+              <p id="stage-greeting-note" class="greeting-note">汉语标准问候，支持礼貌敬语与意境变体。</p>
+            </div>
+
+            <div id="batch-fanout-container" hidden>
+              <div id="batch-fanout-grid" class="fanout-results"></div>
+            </div>
+
+            <pre id="json-response-viewer" class="code-viewer">{ "status": "Ready to dispatch GET /api/v1/hello/:locale" }</pre>
+          </div>
+        </section>
+
+        <!-- Right: Live Traffic Sparkline & Locale Distribution -->
+        <aside class="panel" aria-labelledby="telemetry-panel-heading">
+          <div class="panel-header">
+            <h2 id="telemetry-panel-heading">实时流量曲线与区域分布</h2>
+            <button id="btn-simulate-burst" type="button" class="btn btn-secondary btn-sm">压测脉冲 (15 req)</button>
+          </div>
+
+          <div class="panel-body">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+              <span>最近 30 秒请求吞吐 (req/s)</span>
+              <span id="chart-peak-label">峰值: 0 req/s</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="rps-sparkline-canvas" width="480" height="140"></canvas>
+            </div>
+
+            <div style="font-size: 12.5px; font-weight: 600; margin-bottom: 10px; color: var(--text-secondary);">
+              各语言路由命中分布 (`byLocale`)
+            </div>
+            <div id="locale-distribution-list" class="dist-list"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Bottom: Live Request Trace Log -->
+      <section class="panel" aria-labelledby="trace-log-heading">
+        <div class="panel-header">
+          <h2 id="trace-log-heading">实时请求链路追踪 (`Request Trace Ring Buffer`)</h2>
+          <button id="btn-test-404" type="button" class="btn btn-secondary btn-sm">测试未知语言 404</button>
+        </div>
+        <div class="table-scroll">
+          <table class="trace-table">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>时间</th>
+                <th>方法与路径</th>
+                <th>区域节点</th>
+                <th>状态</th>
+                <th>耗时</th>
+                <th>响应摘要</th>
+              </tr>
+            </thead>
+            <tbody id="trace-table-body">
+              <tr>
+                <td colspan="7" style="color: var(--text-muted); text-align: center; padding: 18px;">正在等待首个 API 请求...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span>BigwallWH / hello-world · Zero-Dependency Full-Stack Service Edition</span>
+      <span>Endpoints: <code>GET /api/v1/hello/:locale</code> · <code>POST /api/v1/hello/batch</code> · <code>GET /api/v1/metrics</code> · <code>GET /api/v1/events</code></span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
